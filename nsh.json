@@ -1,0 +1,41 @@
+{
+  "name": "Hardline",
+  "id": "com.hardline.matrix",
+  "version": "0.1.0",
+  "build": 1,
+  "capabilities": {
+    "homeDir": true,
+    "notifications": true,
+    "statusBar": true,
+    "application": true,
+    "openUrl": {
+      "schemes": ["https", "http"]
+    },
+    "network": {
+      "hosts": ["*"]
+    },
+    "fs": {
+      "read": [
+        "${homeDir}/.config/hardline",
+        "${homeDir}/.cache/hardline",
+        "${homeDir}/Downloads",
+        "${dataDir}"
+      ],
+      "write": [
+        "${homeDir}/.config/hardline",
+        "${homeDir}/.cache/hardline",
+        "${homeDir}/Downloads",
+        "${dataDir}"
+      ]
+    },
+    "process": {
+      "execute": ["cp", "rm", "mkdir"],
+      "env": [
+        "HOME",
+        "XDG_CONFIG_HOME",
+        "XDG_CACHE_HOME",
+        "XDG_RUNTIME_DIR"
+      ]
+    }
+  }
+}

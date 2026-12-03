@@ -1,0 +1,21 @@
+# Hardline
+
+A minimal Matrix desktop client built with [Native Shell (NSH)](https://nsh.dev/) in TypeScript/TSX.
+
+## Features
+
+- **Matrix Client-Server API v3**: `.well-known` homeserver discovery, password & access-token sign-in, long-polling `/sync` with reconnect backoff, Matrix Spaces, DMs (`m.direct`), rooms, invites, edits (`m.replace`), reactions (`m.annotation`), replies, redactions, and history pagination.
+- **Image & file support**: attach via file picker (`+`), drag-and-drop onto the chat pane, or paste images directly from the clipboard; thumbnail previews before sending; inline image previews with full-screen lightbox and authenticated `mxc://` media downloads (`/client/v1/media` with `/media/v3` fallback) cached on disk under `~/.cache/hardline/images`.
+- **Text formatting & codeblocks**: `**bold**`, `*italic*`, `~~strike~~`, `` `inline code` ``, `> quotes`, bulleted/numbered lists, links, and fenced triple-backtick codeblocks rendered in monospace with a Copy button. Sends `org.matrix.custom.html` alongside plain text and renders incoming Matrix HTML.
+- **Search current & all chats**: filter conversations in the sidebar or search message history scoped to either the **Current chat** or **All chats** (combining instant local search with Matrix `/search`).
+- **Status, read & typing indicators**: live presence dots (online/away/offline) + self status menu, live typing indicators in the timeline and sidebar, delivery/read receipt checkmarks (`✓` / `✓✓` with reader tooltip), unread counts, and room encryption badges.
+- **Demo workspace**: click **Preview demo workspace** on the sign-in screen to explore the interface offline.
+
+## Run & Test
+
+```sh
+nsh run          # Launch native desktop app with hot reload
+nsh check        # Type-check with TypeScript 7
+nsh test         # Run headless UI and unit tests
+nsh build        # Bundle to QuickJS bytecode
+```
