@@ -38,8 +38,8 @@ import { SpaceRail } from "./ui/SpaceRail";
 import { resolveTheme } from "./ui/theme";
 import { UpdateConfirmDialog } from "./ui/UpdateConfirmDialog";
 
-const THEME_KEY = "hardline.theme.v1";
-const WINDOW_SIZE_KEY = "hardline.windowSize.v1";
+const THEME_KEY = "com.gammagamma.hardline.theme.v1";
+const WINDOW_SIZE_KEY = "com.gammagamma.hardline.windowSize.v1";
 const DEFAULT_WINDOW_SIZE = { width: 1000, height: 875 };
 
 // Avoid Fedora's Roboto/Adwaita Sans HintStyle::Slight top-bar dropout at 14px in GTK4 GSK

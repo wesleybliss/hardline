@@ -20,7 +20,7 @@ import {
   type SearchHit,
 } from "./types";
 
-const SESSION_KEY = "hardline.matrix.session.v1";
+const SESSION_KEY = "com.gammagamma.hardline.session.v1";
 
 export class MatrixSession {
   private client: MatrixClient | null = null;
