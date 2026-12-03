@@ -10,6 +10,14 @@ import {
 } from "nsh";
 import { ResizablePanel, ResizablePanelGroup } from "nsh/base";
 import { windowState, windows } from "nsh/desktop";
+import {
+  appUpdate,
+  applyUpdate,
+  checkNow,
+  startUpdater,
+  updateCheck,
+  updateCheckToast,
+} from "./appUpdater";
 import { MatrixSession } from "./matrix/session";
 import { MatrixStore } from "./matrix/store";
 import type { ChatMessage, Room } from "./matrix/types";
@@ -28,6 +36,7 @@ import { SearchDialog, type SearchScope } from "./ui/SearchDialog";
 import { Sidebar } from "./ui/Sidebar";
 import { SpaceRail } from "./ui/SpaceRail";
 import { resolveTheme } from "./ui/theme";
+import { UpdateConfirmDialog } from "./ui/UpdateConfirmDialog";
 
 const THEME_KEY = "hardline.theme.v1";
 const WINDOW_SIZE_KEY = "hardline.windowSize.v1";
@@ -62,9 +71,11 @@ function App() {
   const replyTo = signal<ChatMessage | null>(null);
   const activeRoomTracker = signal<string | null>(null);
   const toastVisible = signal<string | null>(null);
+  const updateConfirmOpen = signal(false);
 
   void paths.ensureConfigDir().catch(() => undefined);
   void paths.ensureCacheDir().catch(() => undefined);
+  startUpdater();
 
   // Restore saved theme & Matrix session
   void (async () => {
@@ -184,6 +195,18 @@ function App() {
       session.notifyTypingStopped(id);
     }
   };
+
+  // Toast how a manual "Check for updates" went.
+  effect(() => {
+    const result = updateCheck();
+    if (!result) return;
+    updateCheck.set(null);
+    const text = updateCheckToast(result, appUpdate()?.version);
+    toastVisible.set(text);
+    setTimeout(() => {
+      if (toastVisible() === text) toastVisible.set(null);
+    }, 2500);
+  });
 
   // Clear pending attachments / reply target when switching rooms,
   // show toasts, and send read receipts when viewing the latest message.
@@ -309,6 +332,17 @@ function App() {
                 onDeclineInvite={(id) => void session.leaveRoom(id)}
                 onSetPresence={(p, msg) => void session.setPresence(p, msg)}
                 onSignOut={() => void session.signOut()}
+                onCheckUpdates={() => {
+                  toastVisible.set("Checking for updates…");
+                  setTimeout(() => {
+                    if (toastVisible() === "Checking for updates…") {
+                      toastVisible.set(null);
+                    }
+                  }, 2500);
+                  void checkNow(true);
+                }}
+                onRequestUpdate={() => updateConfirmOpen.set(true)}
+                appUpdate={() => appUpdate()}
                 resolveMedia={(mxc, thumb) => session.resolveMediaUrl(mxc, thumb)}
               />
             </ResizablePanel>
@@ -441,6 +475,17 @@ function App() {
               await session.createRoom({ name, topic: topic || undefined });
             }}
             onClose={() => newRoomOpen.set(false)}
+          />
+
+          <UpdateConfirmDialog
+            open={() => updateConfirmOpen()}
+            version={() => appUpdate()?.version ?? ""}
+            colors={colors}
+            onCancel={() => updateConfirmOpen.set(false)}
+            onConfirm={() => {
+              updateConfirmOpen.set(false);
+              void applyUpdate();
+            }}
           />
         </View>
       )}

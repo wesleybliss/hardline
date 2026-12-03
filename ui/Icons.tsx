@@ -28,7 +28,8 @@ export type IconName =
   | "trash"
   | "circlePlus"
   | "chevronDown"
-  | "alertCircle";
+  | "alertCircle"
+  | "refreshCw";
 
 const PATHS: Record<IconName, string[]> = {
   chat: [
@@ -127,6 +128,12 @@ const PATHS: Record<IconName, string[]> = {
     "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z",
     "M12 8v4",
     "M12 16h.01",
+  ],
+  refreshCw: [
+    "M21 2v6h-6",
+    "M3 12a9 9 0 0 1 15.36-6.36L21 8",
+    "M3 22v-6h6",
+    "M21 12a9 9 0 0 1-15.36 6.36L3 16",
   ],
 };
 

@@ -1,5 +1,6 @@
 import { Scroll, signal, Text, View } from "nsh";
 import { Input, Menu, MenuItem, MenuSeparator } from "nsh/base";
+import type { AppUpdateState } from "../appUpdater";
 import {
   formatSidebarTime,
   roomDisplayName,
@@ -37,6 +38,9 @@ export function Sidebar(props: {
   onDeclineInvite: (roomId: string) => void;
   onSetPresence: (presence: PresenceState, statusMsg?: string) => void;
   onSignOut: () => void;
+  onCheckUpdates: () => void;
+  onRequestUpdate: () => void;
+  appUpdate: () => AppUpdateState | null;
   resolveMedia: (
     mxcUrl: string,
     thumb?: { width: number; height: number; method?: "crop" | "scale" },
@@ -49,6 +53,28 @@ export function Sidebar(props: {
   const selfUser = () => props.users()[props.selfId()];
   const selfName = () =>
     selfUser()?.displayName || shortUserId(props.selfId()) || "You";
+
+  const up = () => props.appUpdate();
+  const upWorking = () => {
+    const p = up()?.phase;
+    return p === "downloading" || p === "installing" || p === "restart";
+  };
+  const upTip = () => {
+    const u = up();
+    if (!u) return "";
+    switch (u.phase) {
+      case "available":
+        return `Update to v${u.version}`;
+      case "downloading":
+        return "Downloading update…";
+      case "installing":
+        return "Installing update…";
+      case "failed":
+        return u.message ? `${u.message}. Click to try again` : "Update failed. Click to try again";
+      case "restart":
+        return "Restarting…";
+    }
+  };
 
   // Quick DM contacts row (like bob, alice, charley in output.png)
   const quickDms = () =>
@@ -155,92 +181,132 @@ export function Sidebar(props: {
           ) : null}
         </View>
 
-        <Menu
-          placement="bottom"
-          align="end"
-          offset={6}
-          popupClass="min-w-[215px] rounded-xl border py-1.5 shadow-lg"
-          popupStyle={{
-            backgroundColor: colors().surface,
-            borderColor: colors().border,
-          }}
-          trigger={
+        <View class="items-center gap-1">
+          {up() ? (
             <View
               role="button"
-              tooltip={`${selfName()} (${props.selfPresence()})`}
-              accessibilityLabel="Account and status"
-              testID="self-status-menu"
+              accessibilityLabel={upTip()}
+              tooltip={upTip()}
+              onPress={() => {
+                if (!upWorking()) props.onRequestUpdate();
+              }}
+              testID="update-tile"
+              class="size-8 items-center justify-center rounded-lg hover:bg-black/5"
             >
-              <MatrixAvatar
-                name={selfName()}
-                mxcUrl={selfUser()?.avatarUrl}
-                size={34}
-                presence={props.selfPresence()}
-                showPresence
-                ringColor={colors().sidebar}
-                colors={colors}
-                resolveMedia={props.resolveMedia}
-              />
-            </View>
-          }
-        >
-          <MenuItem disabled class="px-3 py-2">
-            <View class="gap-0.5">
-              <Text class="text-[13px] font-semibold leading-5" style={{ color: colors().text }}>
-                {selfName()}
-              </Text>
-              <Text
-                class="font-mono text-[11px] leading-4"
-                style={{ color: colors().muted, numberOfLines: 1 }}
-              >
-                {props.selfId()}
-              </Text>
-            </View>
-          </MenuItem>
-          <MenuSeparator class="my-1 h-px" style={{ backgroundColor: colors().border }} />
-          {(
-            [
-              { state: "online", label: "Online" },
-              { state: "unavailable", label: "Away" },
-              { state: "offline", label: "Appear offline" },
-            ] as const
-          ).map((item) => (
-            <MenuItem
-              class="px-3 py-1.5 hover:bg-black/5"
-              onSelect={() => props.onSetPresence(item.state)}
-            >
-              <View class="flex-row items-center gap-2">
-                <View
-                  class="size-2.5 rounded-full"
-                  style={{ backgroundColor: presenceColor(item.state, colors()) }}
-                />
-                <Text class="flex-1 text-[13px] leading-5" style={{ color: colors().text }}>
-                  {item.label}
+              {upWorking() ? (
+                <Text
+                  class="text-[15px] font-semibold leading-none"
+                  style={{ color: colors().link }}
+                >
+                  …
                 </Text>
-                {props.selfPresence() === item.state ? (
-                  <Icon name="check" size={13} color={() => colors().text} />
-                ) : null}
+              ) : (
+                <Icon
+                  name="refreshCw"
+                  size={15}
+                  color={() =>
+                    up()?.phase === "failed" ? colors().danger : colors().link
+                  }
+                />
+              )}
+            </View>
+          ) : null}
+          <Menu
+            placement="bottom"
+            align="end"
+            offset={6}
+            popupClass="min-w-[215px] rounded-xl border py-1.5 shadow-lg"
+            popupStyle={{
+              backgroundColor: colors().surface,
+              borderColor: colors().border,
+            }}
+            trigger={
+              <View
+                role="button"
+                tooltip={`${selfName()} (${props.selfPresence()})`}
+                accessibilityLabel="Account and status"
+                testID="self-status-menu"
+              >
+                <MatrixAvatar
+                  name={selfName()}
+                  mxcUrl={selfUser()?.avatarUrl}
+                  size={34}
+                  presence={props.selfPresence()}
+                  showPresence
+                  ringColor={colors().sidebar}
+                  colors={colors}
+                  resolveMedia={props.resolveMedia}
+                />
+              </View>
+            }
+          >
+            <MenuItem disabled class="px-3 py-2">
+              <View class="gap-0.5">
+                <Text class="text-[13px] font-semibold leading-5" style={{ color: colors().text }}>
+                  {selfName()}
+                </Text>
+                <Text
+                  class="font-mono text-[11px] leading-4"
+                  style={{ color: colors().muted, numberOfLines: 1 }}
+                >
+                  {props.selfId()}
+                </Text>
               </View>
             </MenuItem>
-          ))}
-          <MenuSeparator class="my-1 h-px" style={{ backgroundColor: colors().border }} />
-          <MenuItem
-            class="px-3 py-1.5 hover:bg-black/5"
-            onSelect={() => props.onSearchAllChats("")}
-          >
-            <Text class="text-[13px] leading-5" style={{ color: colors().text }}>
-              Search all chats…
-            </Text>
-          </MenuItem>
-          <MenuItem
-            class="px-3 py-1.5 hover:bg-black/5"
-            onSelect={props.onSignOut}
-          >
-            <Text class="text-[13px] leading-5" style={{ color: colors().danger }}>
-              Sign out
-            </Text>
-          </MenuItem>
-        </Menu>
+            <MenuSeparator class="my-1 h-px" style={{ backgroundColor: colors().border }} />
+            {(
+              [
+                { state: "online", label: "Online" },
+                { state: "unavailable", label: "Away" },
+                { state: "offline", label: "Appear offline" },
+              ] as const
+            ).map((item) => (
+              <MenuItem
+                class="px-3 py-1.5 hover:bg-black/5"
+                onSelect={() => props.onSetPresence(item.state)}
+              >
+                <View class="flex-row items-center gap-2">
+                  <View
+                    class="size-2.5 rounded-full"
+                    style={{ backgroundColor: presenceColor(item.state, colors()) }}
+                  />
+                  <Text class="flex-1 text-[13px] leading-5" style={{ color: colors().text }}>
+                    {item.label}
+                  </Text>
+                  {props.selfPresence() === item.state ? (
+                    <Icon name="check" size={13} color={() => colors().text} />
+                  ) : null}
+                </View>
+              </MenuItem>
+            ))}
+            <MenuSeparator class="my-1 h-px" style={{ backgroundColor: colors().border }} />
+            <MenuItem
+              class="px-3 py-1.5 hover:bg-black/5"
+              onSelect={() => props.onSearchAllChats("")}
+            >
+              <Text class="text-[13px] leading-5" style={{ color: colors().text }}>
+                Search all chats…
+              </Text>
+            </MenuItem>
+            <MenuItem
+              class="px-3 py-1.5 hover:bg-black/5"
+              onSelect={props.onCheckUpdates}
+              accessibilityLabel="Check for updates"
+            >
+              <Text class="text-[13px] leading-5" style={{ color: colors().text }}>
+                Check for updates
+              </Text>
+            </MenuItem>
+            <MenuItem
+              class="px-3 py-1.5 hover:bg-black/5"
+              onSelect={props.onSignOut}
+            >
+              <Text class="text-[13px] leading-5" style={{ color: colors().danger }}>
+                Sign out
+              </Text>
+            </MenuItem>
+          </Menu>
+        </View>
       </View>
 
       {/* Active space label if filtering by a Matrix Space */}

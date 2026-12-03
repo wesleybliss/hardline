@@ -19,3 +19,17 @@ nsh check        # Type-check with TypeScript 7
 nsh test         # Run headless UI and unit tests
 nsh build        # Bundle to QuickJS bytecode
 ```
+
+## Release
+
+```sh
+./release.sh            # bump patch in nsh.json, commit, tag, push
+./release.sh --minor    # bump minor
+./release.sh --major    # bump major
+./release.sh -n         # dry-run
+```
+
+Pushing the `vX.Y.Z` tag runs `.github/workflows/release.yml`, which builds Linux
+packages, writes the `nsh/updater` manifest, and publishes a GitHub Release.
+Packaged installs check for updates on launch (and every 30 minutes) and show a
+refresh icon above the avatar when a newer release is available.
