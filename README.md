@@ -20,6 +20,19 @@ nsh test         # Run headless UI and unit tests
 nsh build        # Bundle to QuickJS bytecode
 ```
 
+## Install
+
+Grab a Linux build from the
+[Releases](https://github.com/wesleybliss/hardline/releases) page:
+
+| Format | Use |
+| --- | --- |
+| `.rpm` | Fedora / RHEL: `sudo dnf install ./hardline-*.rpm` |
+| `.deb` | Debian / Ubuntu: `sudo apt install ./hardline_*.deb` |
+| `.AppImage` | `chmod +x Hardline-*-linux-*.AppImage && ./Hardline-*-linux-*.AppImage` |
+| `.tar.gz` | Extract and run `./Hardline` (also what in-app updates use) |
+| `.zip` | Same layout as the tarball, zipped |
+
 ## Release
 
 ```sh
@@ -30,6 +43,13 @@ nsh build        # Bundle to QuickJS bytecode
 ```
 
 Pushing the `vX.Y.Z` tag runs `.github/workflows/release.yml`, which builds Linux
-packages, writes the `nsh/updater` manifest, and publishes a GitHub Release.
-Packaged installs check for updates on launch (and every 30 minutes) and show a
-refresh icon above the avatar when a newer release is available.
+packages (tar.gz, zip, deb, rpm, AppImage), writes the `nsh/updater` manifest, and
+publishes a GitHub Release. Packaged installs check for updates on launch (and
+every 30 minutes) and show a refresh icon above the avatar when a newer release
+is available.
+
+Local package build (after `nsh package --target linux -o dist`):
+
+```sh
+packaging/package.sh zip deb rpm appimage
+```

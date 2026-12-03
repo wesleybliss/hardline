@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Hardline
+GenericName=Matrix client
+Comment=A minimal, native Matrix desktop client
+Exec=hardline
+Icon=com.gammagamma.hardline
+Terminal=false
+Categories=Network;InstantMessaging;Chat;
+Keywords=matrix;chat;messaging;element;
+StartupWMClass=com.gammagamma.hardline

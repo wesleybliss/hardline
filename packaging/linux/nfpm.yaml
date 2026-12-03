@@ -1,0 +1,54 @@
+# deb and rpm: `packaging/package.sh deb|rpm`
+# Env: VERSION, GOARCH, APPDIR, METAINFO
+name: hardline
+arch: ${GOARCH}
+platform: linux
+version: ${VERSION}
+version_schema: semver
+section: net
+priority: optional
+maintainer: GAMMA GAMMA <gammagammaco@gmail.com>
+description: |
+  A minimal, native Matrix desktop client.
+  Built with Native Shell (NSH); no Electron.
+homepage: https://github.com/wesleybliss/hardline
+license: Proprietary
+contents:
+  - src: ${APPDIR}/Hardline
+    dst: /usr/lib/hardline/Hardline
+    expand: true
+    file_info:
+      mode: 0755
+  - src: ${APPDIR}/nsh
+    dst: /usr/lib/hardline/nsh
+    type: tree
+    expand: true
+  - dst: /usr/bin/hardline
+    src: /usr/lib/hardline/Hardline
+    type: symlink
+  - src: packaging/linux/com.gammagamma.hardline.desktop
+    dst: /usr/share/applications/com.gammagamma.hardline.desktop
+  - src: ${METAINFO}
+    dst: /usr/share/metainfo/com.gammagamma.hardline.metainfo.xml
+    expand: true
+  - src: packaging/icon/hardline-48.png
+    dst: /usr/share/icons/hicolor/48x48/apps/com.gammagamma.hardline.png
+  - src: packaging/icon/hardline-256.png
+    dst: /usr/share/icons/hicolor/256x256/apps/com.gammagamma.hardline.png
+  - src: packaging/icon/hardline-512.png
+    dst: /usr/share/icons/hicolor/512x512/apps/com.gammagamma.hardline.png
+overrides:
+  deb:
+    depends:
+      - libgtk-4-1
+      - libwebkitgtk-6.0-4 | libwebkitgtk-6.0-0
+      - libgstreamer1.0-0
+      - libgstreamer-plugins-base1.0-0
+      - xdg-utils
+  rpm:
+    depends:
+      - gtk4
+      - webkitgtk6
+      - gstreamer1
+      - gstreamer1-plugins-base
+      - xdg-utils

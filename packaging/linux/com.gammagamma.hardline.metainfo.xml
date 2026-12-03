@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.gammagamma.hardline</id>
+  <name>Hardline</name>
+  <summary>A minimal, native Matrix desktop client</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-None</project_license>
+  <developer_name>GAMMA GAMMA</developer_name>
+  <description>
+    <p>
+      Hardline is a fast, minimal Matrix desktop client built with Native Shell.
+      Sign in with password or access token, browse Spaces and DMs, send messages,
+      images and files, and keep up with typing and read receipts — no Electron.
+    </p>
+  </description>
+  <url type="homepage">https://github.com/wesleybliss/hardline</url>
+  <launchable type="desktop-id">com.gammagamma.hardline.desktop</launchable>
+  <categories>
+    <category>Network</category>
+    <category>InstantMessaging</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

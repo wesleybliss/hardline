@@ -1,7 +1,7 @@
 # Cuts a release: tag `vX.Y.Z` and push it, or run this workflow by hand
 # (leave the version empty for the next patch). Builds the Linux packages
-# for x86_64 and aarch64, writes `latest.json` for `nsh/updater`, and
-# publishes them with SHA256SUMS.
+# for x86_64 and aarch64 (tar.gz for the updater, plus zip/deb/rpm/AppImage),
+# writes `latest.json` for `nsh/updater`, and publishes them with SHA256SUMS.
 name: release
 
 on:
@@ -93,16 +93,36 @@ jobs:
         run: |
           nsh check
           nsh test
+      - name: Tools
+        run: |
+          # nfpm builds deb + rpm (arch matches the runner)
+          case "$(uname -m)" in
+            aarch64|arm64) nfpm_arch=arm64 ;;
+            *) nfpm_arch=x86_64 ;;
+          esac
+          curl -fsSL "https://github.com/goreleaser/nfpm/releases/download/v2.49.0/nfpm_2.49.0_Linux_${nfpm_arch}.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin nfpm
+          sudo apt-get update
+          sudo apt-get install -y zip libfuse2t64 || sudo apt-get install -y zip libfuse2
       - name: Package
         run: |
           mkdir -p dist
           nsh package --target linux -o dist
-          # Updater archive only: `<Name>-<version>-linux-<arch>.tar.gz`
-          ls -la dist/Hardline-*-linux-*.tar.gz
+          # Updater archive: `<Name>-<version>-linux-<arch>.tar.gz`
+          # Installers: zip, deb, rpm, AppImage (same idea as lax)
+          packaging/package.sh zip deb rpm appimage
+          ls -la dist/
+        env:
+          ARCH: ${{ matrix.arch }}
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ matrix.arch }}
-          path: dist/Hardline-*-linux-*.tar.gz
+          path: |
+            dist/Hardline-*-linux-*.tar.gz
+            dist/Hardline-*-linux-*.zip
+            dist/Hardline-*-linux-*.AppImage
+            dist/hardline_*.deb
+            dist/hardline-*.rpm
 
   publish:
     needs: [version, linux]
@@ -132,6 +152,7 @@ jobs:
       - name: Manifest
         run: |
           ls -la dist
+          # Updater only indexes the versioned tar.gz archives
           nsh update-manifest dist/Hardline-*-linux-*.tar.gz -o dist
           cd dist && sha256sum * > SHA256SUMS
       - name: Release
