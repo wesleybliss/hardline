@@ -1,8 +1,8 @@
 {
   "name": "Hardline",
   "id": "com.gammagamma.hardline",
-  "version": "0.1.0",
-  "build": 1,
+  "version": "0.1.1",
+  "build": 2,
   "updater": {
     "github": "wesleybliss/hardline"
   },
@@ -12,10 +12,15 @@
     "statusBar": true,
     "application": true,
     "openUrl": {
-      "schemes": ["https", "http"]
+      "schemes": [
+        "https",
+        "http"
+      ]
     },
     "network": {
-      "hosts": ["*"]
+      "hosts": [
+        "*"
+      ]
     },
     "fs": {
       "read": [
@@ -32,7 +37,11 @@
       ]
     },
     "process": {
-      "execute": ["cp", "rm", "mkdir"],
+      "execute": [
+        "cp",
+        "rm",
+        "mkdir"
+      ],
       "env": [
         "HOME",
         "XDG_CONFIG_HOME",
