@@ -48,7 +48,8 @@ overrides:
   rpm:
     depends:
       - gtk4
-      - webkitgtk6
+      # Fedora/RHEL package is webkitgtk6.0 (not webkitgtk6)
+      - webkitgtk6.0
       - gstreamer1
       - gstreamer1-plugins-base
       - xdg-utils
