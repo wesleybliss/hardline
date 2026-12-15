@@ -175,18 +175,20 @@ function App() {
       .reduce((acc, r) => acc + (r.unreadCount > 0 ? 1 : 0), 0),
   );
 
+  const selectedRoomId = computed(() => st().selectedRoomId);
+
   const selectedRoom = computed<Room | null>(() => {
-    const id = st().selectedRoomId;
+    const id = selectedRoomId();
     return id ? st().rooms[id] ?? null : null;
   });
 
-  const currentDraft = () => {
-    const id = st().selectedRoomId;
+  const currentDraft = computed(() => {
+    const id = selectedRoomId();
     return id ? drafts()[id] ?? "" : "";
-  };
+  });
 
   const setCurrentDraft = (text: string) => {
-    const id = st().selectedRoomId;
+    const id = selectedRoomId();
     if (!id) return;
     drafts.update((prev) => ({ ...prev, [id]: text }));
     if (text.trim().length > 0) {

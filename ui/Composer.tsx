@@ -1,5 +1,6 @@
 import {
   Clipboard,
+  computed,
   Image,
   Picker,
   signal,
@@ -48,7 +49,8 @@ export function Composer(props: {
   const colors = props.colors;
   const formatOpen = signal(false);
   const emojiOpen = signal(false);
-  const selection = signal({ start: 0, end: 0 });
+  const hasReply = computed(() => !!props.replyPreview?.());
+  let selection = { start: 0, end: 0 };
   let inputRef: InputRef | null = null;
 
   const canSend = () =>
@@ -64,21 +66,23 @@ export function Composer(props: {
         /* ignore */
       }
     }
-    const next = applyFormat(props.value(), selection(), kind, url);
+    const next = applyFormat(props.value(), selection, kind, url);
     props.onChange(next.text);
-    selection.set(next.selection);
+    selection = next.selection;
     inputRef?.focus();
+    inputRef?.setSelection(next.selection.start, next.selection.end);
   };
 
   const insertAtCaret = (snippet: string) => {
-    const sel = selection();
-    const from = Math.min(sel.start, sel.end);
-    const to = Math.max(sel.start, sel.end);
     const cur = props.value();
+    const len = cur.length;
+    const from = Math.max(0, Math.min(selection.start, selection.end, len));
+    const to = Math.max(0, Math.min(Math.max(selection.start, selection.end), len));
     props.onChange(cur.slice(0, from) + snippet + cur.slice(to));
     const at = from + snippet.length;
-    selection.set({ start: at, end: at });
+    selection = { start: at, end: at };
     inputRef?.focus();
+    inputRef?.setSelection(at, at);
   };
 
   const pickFiles = async () => {
@@ -96,7 +100,7 @@ export function Composer(props: {
   return (
     <View class="gap-2 px-5 pb-4 pt-1" testID="composer-section">
       {/* Reply banner */}
-      {props.replyPreview?.() ? (
+      {hasReply() ? (
         <View
           class="flex-row items-center justify-between rounded-xl border px-3 py-1.5"
           style={{
@@ -108,13 +112,13 @@ export function Composer(props: {
           <View class="min-w-0 flex-1 flex-row items-center gap-2">
             <Icon name="reply" size={13} color={() => colors().muted} />
             <Text class="text-[12px] font-semibold leading-[18px]" style={{ color: colors().text }}>
-              {props.replyPreview!()!.sender}
+              {props.replyPreview?.()?.sender ?? ""}
             </Text>
             <Text
               class="min-w-0 flex-1 text-[12px] leading-[18px]"
               style={{ color: colors().muted, numberOfLines: 1 }}
             >
-              {props.replyPreview!()!.body}
+              {props.replyPreview?.()?.body ?? ""}
             </Text>
           </View>
           <View
@@ -251,11 +255,15 @@ export function Composer(props: {
             inputRef = r;
           }}
           value={props.value()}
-          selectedRange={selection()}
-          onSelectionChange={(e) => selection.set({ start: e.start, end: e.end })}
+          onSelectionChange={(e) => {
+            selection = { start: e.start, end: e.end };
+          }}
           onChange={({ value }) => props.onChange(value)}
           onSubmit={() => {
-            if (canSend()) props.onSend();
+            if (canSend()) {
+              selection = { start: 0, end: 0 };
+              props.onSend();
+            }
           }}
           onPaste={(e) => {
             const uris = e.uris ?? [];
@@ -304,7 +312,10 @@ export function Composer(props: {
           tooltip="Send message"
           accessibilityLabel="Send message"
           onPress={() => {
-            if (canSend()) props.onSend();
+            if (canSend()) {
+              selection = { start: 0, end: 0 };
+              props.onSend();
+            }
           }}
           class="size-9 items-center justify-center rounded-full"
           style={{
