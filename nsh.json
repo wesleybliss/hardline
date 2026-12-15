@@ -27,26 +27,34 @@
         "${homeDir}/.config/hardline",
         "${homeDir}/.cache/hardline",
         "${homeDir}/Downloads",
-        "${dataDir}"
+        "${dataDir}",
+        "/tmp",
+        "/proc/self"
       ],
       "write": [
         "${homeDir}/.config/hardline",
         "${homeDir}/.cache/hardline",
         "${homeDir}/Downloads",
-        "${dataDir}"
+        "${dataDir}",
+        "/tmp"
       ]
     },
     "process": {
       "execute": [
         "cp",
         "rm",
-        "mkdir"
+        "mkdir",
+        "pkexec",
+        "rpm",
+        "dpkg"
       ],
       "env": [
         "HOME",
         "XDG_CONFIG_HOME",
         "XDG_CACHE_HOME",
         "XDG_RUNTIME_DIR",
+        "APPIMAGE",
+        "FLATPAK_ID",
         "HARDLINE_DEBUG",
         "HARDLINE_NO_UPDATE"
       ]

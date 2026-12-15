@@ -3,8 +3,9 @@
 #
 #   packaging/package.sh zip deb rpm appimage
 #
-# Linux formats only. The nsh updater archive (Hardline-*-linux-*.tar.gz) is
-# produced by `nsh package` itself; this script adds installers beside it.
+# Linux formats only. The portable updater archive (Hardline-*-linux-*.tar.gz)
+# is produced by `nsh package` itself; this script adds installers beside it
+# (rpm/deb/AppImage self-update from those assets in-app).
 #
 # Environment (all optional):
 #   VERSION   default: nsh.json's version

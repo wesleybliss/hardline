@@ -28,7 +28,13 @@ same side-by-side layout under `usr/bin/`.
 
 ## Self-update
 
-`nsh/updater` still consumes the versioned `Hardline-<ver>-linux-<arch>.tar.gz`
-plus `latest.json` / `SHA256SUMS` from the GitHub release. rpm, deb, zip and
-AppImage are for installing and distributing; they do not replace the updater
-archive. `HARDLINE_NO_UPDATE=1` turns the in-app checker off.
+Packaged installs detect how they were installed and update in place:
+
+- **rpm / deb**: download the matching `.rpm` / `.deb` to `/tmp`, verify
+  `SHA256SUMS`, then `pkexec dnf install` / `pkexec apt-get install` (polkit
+  password dialog), and restart.
+- **AppImage**: replace the running `.AppImage` file, then restart.
+- **tar.gz / zip** (writable extract): `nsh/updater` consumes
+  `Hardline-<ver>-linux-<arch>.tar.gz` plus `latest.json` / `SHA256SUMS`.
+
+`HARDLINE_NO_UPDATE=1` turns the in-app checker off.
