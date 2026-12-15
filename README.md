@@ -30,8 +30,11 @@ Grab a Linux build from the
 | `.rpm` | Fedora / RHEL: `sudo dnf install ./hardline-*.rpm` |
 | `.deb` | Debian / Ubuntu: `sudo apt install ./hardline_*.deb` |
 | `.AppImage` | `chmod +x Hardline-*-linux-*.AppImage && ./Hardline-*-linux-*.AppImage` |
-| `.tar.gz` | Extract and run `./Hardline` (also what in-app updates use) |
+| `.tar.gz` | Extract and run `./Hardline` (portable; in-app updates use this archive) |
 | `.zip` | Same layout as the tarball, zipped |
+
+rpm / deb / AppImage installs self-update from the matching release asset
+(download to `/tmp`, polkit/`dnf` or `apt-get`, then restart).
 
 ## Release
 
@@ -46,7 +49,8 @@ Pushing the `vX.Y.Z` tag runs `.github/workflows/release.yml`, which builds Linu
 packages (tar.gz, zip, deb, rpm, AppImage), writes the `nsh/updater` manifest, and
 publishes a GitHub Release. Packaged installs check for updates on launch (and
 every 30 minutes) and show a refresh icon above the avatar when a newer release
-is available.
+is available. An rpm install downloads the new `.rpm` and installs it with
+`pkexec dnf` rather than opening the tarball in a browser.
 
 Local package build (after `nsh package --target linux -o dist`):
 
