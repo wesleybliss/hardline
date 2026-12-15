@@ -28,6 +28,7 @@ import { RichText } from "./RichText";
 import type { ThemeColors } from "./theme";
 
 const NO_MESSAGES: ChatMessage[] = [];
+const NO_RECEIPTS: ReadReceipt[] = [];
 
 function readersLabel(
   receipts: ReadReceipt[],
@@ -48,8 +49,12 @@ function MessageItem(props: {
   message: ChatMessage;
   showDateDivider: boolean;
   grouped: boolean;
-  room: Room;
-  users: Record<string, UserProfile>;
+  senderName: string;
+  senderAvatar?: string;
+  replySenderName: string;
+  readTip: string;
+  users: () => Record<string, UserProfile>;
+  room: () => Room | null;
   selfId: string;
   replyTarget?: ChatMessage;
   receipts: ReadReceipt[];
@@ -73,11 +78,10 @@ function MessageItem(props: {
   const editing = signal(false);
   const editDraft = signal(m.body);
 
-  const senderName = userDisplayName(m.sender, props.users, props.room);
-  const senderAvatar =
-    props.room.members[m.sender]?.avatarUrl || props.users[m.sender]?.avatarUrl;
+  const senderName = props.senderName;
+  const senderAvatar = props.senderAvatar;
   const otherReceipts = props.receipts.filter((r) => r.userId !== props.selfId);
-  const readTip = readersLabel(props.receipts, props.users, props.room, props.selfId);
+  const readTip = props.readTip;
 
   const hasCaption =
     !!m.attachment &&
@@ -92,15 +96,18 @@ function MessageItem(props: {
         <Each of={m.reactions} key={(r) => r.key}>
           {(item) => {
             const r = item();
-            const who = r.senders
-              .map((u) =>
-                u === props.selfId ? "You" : userDisplayName(u, props.users, props.room),
-              )
-              .join(", ");
+            const reactionTip = () => {
+              const who = r.senders
+                .map((u) =>
+                  u === props.selfId ? "You" : userDisplayName(u, props.users(), props.room()),
+                )
+                .join(", ");
+              return who ? `${who} reacted with ${r.key}` : r.key;
+            };
             return (
               <View
                 role="button"
-                tooltip={who ? `${who} reacted with ${r.key}` : r.key}
+                tooltip={reactionTip()}
                 onPress={() => props.onReact(m.id, r.key)}
                 class="flex-row items-center gap-1 rounded-full border px-2 py-0.5"
                 style={{
@@ -201,7 +208,7 @@ function MessageItem(props: {
             color: inverted ? "rgba(255,255,255,0.85)" : colors().text,
           }}
         >
-          {userDisplayName(props.replyTarget.sender, props.users, props.room)}
+          {props.replySenderName}
         </Text>
         <Text
           class="text-[12px] leading-[18px]"
@@ -531,6 +538,8 @@ export function ChatView(props: {
   downloadRaw: (mxcUrl: string) => Promise<Uint8Array | null>;
 }) {
   const colors = props.colors;
+  const hasRoom = computed(() => props.room() !== null);
+  const selfId = computed(() => props.selfId());
   const messages = computed(() => props.room()?.messages ?? NO_MESSAGES);
   const inverted = computed(() => [...messages()].reverse());
   const roomId = computed(() => props.room()?.id ?? "");
@@ -579,6 +588,9 @@ export function ChatView(props: {
     return props.users()[r.dmUserId]?.presence ?? "offline";
   });
 
+  const isEncrypted = computed(() => !!props.room()?.isEncrypted);
+  const showDmPresence = computed(() => !!props.room()?.isDirect && !!dmPresence());
+
   const typingText = computed(() => {
     const r = props.room();
     if (!r || r.typingUserIds.length === 0) return "";
@@ -589,6 +601,8 @@ export function ChatView(props: {
     return `${names[0]}, ${names[1]} and ${names.length - 2} others are typing…`;
   });
 
+  const hasTyping = computed(() => typingText().length > 0);
+
   return (
     <View
       class="min-w-0 flex-1"
@@ -598,7 +612,7 @@ export function ChatView(props: {
       }}
       testID="chat-view"
     >
-      {!props.room() ? (
+      {!hasRoom() ? (
         <View class="flex-1 items-center justify-center gap-2 p-8">
           <Icon name="chat" size={32} color={() => colors().muted} />
           <Text class="text-[15px] font-medium leading-6" style={{ color: colors().text }}>
@@ -639,7 +653,7 @@ export function ChatView(props: {
                   >
                     {title()}
                   </Text>
-                  {props.room()?.isEncrypted ? (
+                  {isEncrypted() ? (
                     <View
                       class="flex-row items-center gap-1 rounded-full border px-2 py-0.5"
                       style={{
@@ -659,7 +673,7 @@ export function ChatView(props: {
                   ) : null}
                 </View>
                 <View class="flex-row items-center gap-1.5">
-                  {props.room()?.isDirect && dmPresence() ? (
+                  {showDmPresence() ? (
                     <View
                       class="size-1.5 rounded-full"
                       style={{
@@ -804,45 +818,88 @@ export function ChatView(props: {
                   }
                 >
                   {(item, i) => {
-                    const list = inverted();
-                    const idx = i();
-                    const m = item();
-                    const older = list[idx + 1];
-                    const showDateDivider =
-                      !older || dayKey(older.ts) !== dayKey(m.ts);
-                    const grouped =
-                      !showDateDivider &&
-                      !!older &&
-                      older.sender === m.sender &&
-                      m.ts - older.ts < 5 * 60 * 1000;
-                    const room = props.room()!;
-                    const replyTarget = m.replyToId
-                      ? room.messages.find((x) => x.id === m.replyToId)
-                      : undefined;
-                    return (
-                      <MessageItem
-                        message={m}
-                        showDateDivider={showDateDivider}
-                        grouped={grouped}
-                        room={room}
-                        users={props.users()}
-                        selfId={props.selfId()}
-                        replyTarget={replyTarget}
-                        receipts={room.receipts[m.id] ?? []}
-                        colors={colors}
-                        onReact={props.onReact}
-                        onReply={(msg) => props.onReply(msg)}
-                        onEdit={props.onEdit}
-                        onDelete={props.onDelete}
-                        onCopy={(txt) => {
-                          void Clipboard.writeText(txt);
-                          props.onCopyToast("Message copied");
-                        }}
-                        resolveMedia={props.resolveMedia}
-                        downloadRaw={props.downloadRaw}
-                        onFileSaved={(p) => props.onCopyToast(`Saved to ${p}`)}
-                      />
-                    );
+                    const older = computed(() => inverted()[i() + 1]);
+                    const showDateDivider = computed(() => {
+                      const m = item();
+                      if (!m) return false;
+                      const o = older();
+                      return !o || dayKey(o.ts) !== dayKey(m.ts);
+                    });
+                    const grouped = computed(() => {
+                      const m = item();
+                      const o = older();
+                      return (
+                        !showDateDivider() &&
+                        !!m &&
+                        !!o &&
+                        o.sender === m.sender &&
+                        m.ts - o.ts < 5 * 60 * 1000
+                      );
+                    });
+                    const receipts = computed(() => {
+                      const m = item();
+                      if (!m) return NO_RECEIPTS;
+                      return props.room()?.receipts[m.id] ?? NO_RECEIPTS;
+                    });
+                    const replyTarget = computed(() => {
+                      const id = item()?.replyToId;
+                      if (!id) return undefined;
+                      return props.room()?.messages.find((x) => x.id === id);
+                    });
+                    const senderName = computed(() => {
+                      const m = item();
+                      if (!m) return "";
+                      return userDisplayName(m.sender, props.users(), props.room());
+                    });
+                    const senderAvatar = computed(() => {
+                      const m = item();
+                      if (!m) return undefined;
+                      const r = props.room();
+                      return r?.members[m.sender]?.avatarUrl || props.users()[m.sender]?.avatarUrl;
+                    });
+                    const replySenderName = computed(() => {
+                      const rt = replyTarget();
+                      if (!rt) return "";
+                      return userDisplayName(rt.sender, props.users(), props.room());
+                    });
+                    const readTip = computed(() => {
+                      const list = receipts();
+                      if (list.length === 0) return "";
+                      return readersLabel(list, props.users(), props.room(), selfId());
+                    });
+
+                    return () => {
+                      const m = item();
+                      if (!m) return null;
+                      return (
+                        <MessageItem
+                          message={m}
+                          showDateDivider={showDateDivider()}
+                          grouped={grouped()}
+                          senderName={senderName()}
+                          senderAvatar={senderAvatar()}
+                          replySenderName={replySenderName()}
+                          readTip={readTip()}
+                          users={props.users}
+                          room={props.room}
+                          selfId={selfId()}
+                          replyTarget={replyTarget()}
+                          receipts={receipts()}
+                          colors={colors}
+                          onReact={props.onReact}
+                          onReply={(msg) => props.onReply(msg)}
+                          onEdit={props.onEdit}
+                          onDelete={props.onDelete}
+                          onCopy={(txt) => {
+                            void Clipboard.writeText(txt);
+                            props.onCopyToast("Message copied");
+                          }}
+                          resolveMedia={props.resolveMedia}
+                          downloadRaw={props.downloadRaw}
+                          onFileSaved={(p) => props.onCopyToast(`Saved to ${p}`)}
+                        />
+                      );
+                    };
                   }}
                 </List>
               </View>
@@ -851,7 +908,7 @@ export function ChatView(props: {
 
           {/* Typing indicator */}
           <View class="h-5 justify-center px-6" testID="typing-indicator">
-            {typingText() ? (
+            {hasTyping() ? (
               <Text
                 class="italic text-[12px] leading-[18px]"
                 style={{ color: colors().muted }}
